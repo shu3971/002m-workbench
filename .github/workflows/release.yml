@@ -124,10 +124,64 @@ jobs:
           path: 002m-workbench-macos-arm64.zip
           if-no-files-found: error
 
+  macos-amd64:
+    name: macOS amd64 (CGO-free cross build)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Static frontend checks
+        shell: bash
+        run: |
+          node --check frontend/dist/app.js
+          test -f frontend/dist/index.html
+          test -f frontend/dist/style.css
+          test -f frontend/dist/mark.svg
+          test -f frontend/dist/data/cases.json
+
+      - name: Build CGO-free macOS amd64 binary
+        shell: bash
+        env:
+          GOOS: darwin
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          go build -tags "production,purego" -trimpath -buildvcs=false -ldflags="-w -s" -o bin/002m-workbench .
+
+      - name: Assemble .app bundle
+        shell: bash
+        run: |
+          test -f "bin/002m-workbench"
+          test "$(go version -m bin/002m-workbench | head -1)" != ""
+          rm -rf "bin/002m-workbench.app"
+          mkdir -p "bin/002m-workbench.app/Contents/MacOS" "bin/002m-workbench.app/Contents/Resources"
+          cp "bin/002m-workbench" "bin/002m-workbench.app/Contents/MacOS/002m-workbench"
+          cp "build/darwin/Info.plist" "bin/002m-workbench.app/Contents/Info.plist"
+          cp "build/darwin/icons.icns" "bin/002m-workbench.app/Contents/Resources/icons.icns"
+          if [ -f "build/darwin/Assets.car" ]; then cp "build/darwin/Assets.car" "bin/002m-workbench.app/Contents/Resources/Assets.car"; fi
+          file "bin/002m-workbench.app/Contents/MacOS/002m-workbench"
+
+      - name: Package app
+        shell: bash
+        run: |
+          test -d "bin/002m-workbench.app"
+          python tools/package_macos_zip.py bin/002m-workbench.app 002m-workbench-macos-amd64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-amd64
+          path: 002m-workbench-macos-amd64.zip
+          if-no-files-found: error
+
   release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows-amd64, macos-arm64]
+    needs: [windows-amd64, macos-arm64, macos-amd64]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -151,6 +205,7 @@ jobs:
           files: |
             dist/002m-workbench-windows-amd64.exe
             dist/002m-workbench-macos-arm64.zip
+            dist/002m-workbench-macos-amd64.zip
             dist/SHA256SUMS
           generate_release_notes: true
           fail_on_unmatched_files: true
