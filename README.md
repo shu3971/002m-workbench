@@ -34,7 +34,8 @@
 
 - Windows：`002m-workbench-windows-amd64.exe`，单文件，双击即开
 - macOS Apple Silicon：`002m-workbench-macos-arm64.zip`，解压后把 `.app` 拖进「应用程序」
-- `SHA256SUMS`：两个产物的 SHA256，下载后可自行校验
+- macOS Intel：`002m-workbench-macos-amd64.zip`，解压后把 `.app` 拖进「应用程序」
+- `SHA256SUMS`：三个产物的 SHA256，下载后可自行校验
 
 系统要求：Windows 10/11（WebView2，Win11 自带；Win10 首次运行会提示安装）；macOS 12 及以上。
 
@@ -92,7 +93,7 @@ wails3 package               # macOS：bin/002m-workbench.app
 
 Windows 产物：`bin/002m-workbench.exe`；macOS 产物：`bin/002m-workbench.app`。
 
-macOS 发布包在 CI 上用 `GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -tags "production,purego"` 交叉构建，再按 `build/darwin/Info.plist` 组装 `.app` 并打 zip；本机没有 Apple Silicon 真机，因此只验证了包结构，未做 macOS 启动实测。
+macOS 发布包在 CI 上用 `GOOS=darwin`、`GOARCH=arm64` 或 `amd64`、`CGO_ENABLED=0`、`go build -tags "production,purego"` 交叉构建，再按 `build/darwin/Info.plist` 组装 `.app` 并打 zip；本机没有 Apple Silicon / Intel Mac 真机，因此只验证了包结构与二进制架构，未做 macOS 启动实测。
 
 前端就在 `frontend/dist`，改完直接重新 `wails3 build`，没有 `npm install`，也没有 `wails3 dev` 热更新。
 
@@ -137,7 +138,7 @@ tools/         案例快照生成脚本、Playwright UI 冒烟
 - 案例快照：`approved=307 built=307 missing=0`，307 个 id 全部唯一；新增的 12 条均有可用图片，逐个 `/thumb/<id>` 返回 200
 - `wails3 build` 退出码 0，产出 `bin/002m-workbench.exe`（17,996,800 字节，SHA256 `62BB7117DE1DC9565399E5DA5A27D1F7F8407FEDC40C7CA62619E4F4267CF4A4`）；主窗口可启动
 - UI 冒烟：307 张案例卡、`307 条`计数、详情弹层与五个页面均正常；一次首屏请求出现上游缩略图瞬时 502，复跑全页资源审计 0 个 4xx/5xx
-- macOS 包：CI 交叉构建的 arm64 `.app` 已校验 `CFBundleExecutable=002m-workbench`、`NSAllowsLocalNetworking`、二进制 0755；未在 Apple Silicon 真机启动
+- macOS 包：CI 交叉构建的 arm64 与 amd64 `.app` 均已校验 `CFBundleExecutable=002m-workbench`、`NSAllowsLocalNetworking`、二进制 0755；amd64 二进制为 Mach-O x86_64，未在 Apple Silicon / Intel 真机启动
 - `/api/bootstrap` 返回 307 条案例；无 token 请求返回 403
 - 真实文生图：设备 `AAAAAAAAAAAA` 起始余额 `trialLeft=3 / freeLeft=3 / credit=0`；1 张成功，耗时 81.6s，`charged:true`，余额变为 `2 / 2 / 0`
 - 真实换脸套图：头像 1 张 + 参考图 2 张，返回 `requested:2 generated:2`，耗时 165.1s，`charged:true`，余额变为 `0 / 0 / 0`；两张成图均 1024×1536 PNG
@@ -152,8 +153,8 @@ tools/         案例快照生成脚本、Playwright UI 冒烟
 ## 已知限制
 
 - v1 无代码签名、无自动更新安装；「检查更新」只提示 Release，不下载替换
-- Windows 只出 amd64，macOS 只出 arm64（CI 矩阵）；其他架构需自行构建
-- macOS 包由 CI 交叉构建，包结构与 Info.plist 已验证，但未在 Apple Silicon 真机启动
+- Windows 出 amd64，macOS 出 arm64 与 amd64（CI 矩阵）；其他架构需自行构建
+- macOS 包由 CI 交叉构建，包结构与 Info.plist 已验证，但未在 Apple Silicon / Intel 真机启动
 - 案例快照是打包时的静态副本，新增案例要重新跑 `tools/build_cases.py`
 - 生成依赖 002M 上游；上游超时或故障时客户端只报错、不扣额度（以服务端实际状态为准）
 
