@@ -11,7 +11,7 @@ info:
   description: "002M 桌面工作台：案例画廊、照片生图、换脸套图与本地历史" # The application description
   copyright: "© 2026, 002M画境" # Copyright text
   comments: "https://002m.com" # Comments
-  version: "1.0.0" # The application version
+  version: "1.0.1" # The application version
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
   #                               # Should match the name of your .icon file without the extension
   #                               # If not set and Assets.car exists, defaults to "appicon"
